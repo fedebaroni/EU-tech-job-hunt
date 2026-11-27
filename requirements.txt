@@ -1,0 +1,5 @@
+PyYAML
+requests
+jobspy
+playwright
+PyMuPDF

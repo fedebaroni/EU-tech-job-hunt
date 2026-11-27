@@ -1,0 +1,13 @@
+# Keep this private when it contains a real employer or job description.
+replacements:
+  '[data-cv-section="summary"]':
+    html: '<h2>Summary</h2><p>Evidence-backed summary for a target role.</p>'
+    evidence_ids: [your-evidence-id]
+  '[data-cv-section="skills"]':
+    html: '<h2>Skills</h2><p>Only factual, evidence-backed skills.</p>'
+    evidence_ids: [your-evidence-id]
+  '[data-cv-section="match-summary"]':
+    html: '<h2>Match summary</h2><p>Visible evidence-backed match summary.</p>'
+    evidence_ids: [your-evidence-id]
+required_markers:
+  - Match summary

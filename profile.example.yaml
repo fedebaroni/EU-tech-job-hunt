@@ -1,0 +1,191 @@
+# Job hunt configuration. Single source of truth for what the pipeline looks for.
+#
+# Copy this file to profile.yaml and edit it. profile.yaml is gitignored, so your
+# personal details never end up in the repository.
+#
+#     cp profile.example.yaml profile.yaml
+#
+# Everything that decides "is this role relevant and how relevant" is driven from
+# here, so tuning the hunt means editing config, not code.
+
+candidate:
+  # Used for document file names, letter headers and the interview prep pack.
+  name: Your Name
+  based_in: Netherlands
+  available_from: "2027-02-01"
+  work_authorisation: "EU resident, no sponsorship needed"
+  # Contact block printed on cover letters. Leave a field empty to omit it.
+  email: you@example.com
+  phone: ""
+  linkedin: ""
+  # One or two sentences in your own voice. Used as the candidate briefing in the
+  # interview prep pack and the simulated-interview prompt. Keep it factual:
+  # every claim here should be defensible in an interview.
+  summary: >-
+    Product manager with experience across B2B SaaS and marketplaces. Replace this
+    with your own scope and the outcomes you can evidence, then keep evidence.yaml
+    as the detailed source of claims.
+
+# --- what counts as a match -------------------------------------------------
+search:
+  # Titles that qualify. Matched case-insensitively against the job title.
+  titles_include:
+    - product manager
+    - product owner
+    - head of product
+    - director of product
+    - principal product
+    - group product manager
+    - product lead
+    - vp product
+    - cpo
+  # Instant disqualifiers in the title.
+  titles_exclude:
+    - intern
+    - internship
+    - stage
+    - werkstudent
+    - junior
+    - graduate
+    - assistant
+    - product marketing
+    - marketing manager
+    - sales
+    - recruiter
+    - engineer
+    - developer
+    - designer
+    - analyst
+    - scrum master
+    - support
+  # Seniority floor: a title with none of these scores lower, it is not cut.
+  seniority_markers: [senior, sr, lead, principal, staff, head, director, founding, vp]
+  # Signals worth extra points in the title or description.
+  ai_markers: [ai, ml, machine learning, llm, genai, generative, agent]
+
+  # Queries sent to the JobSpy boards. Keep under ~8, each is a round trip.
+  queries:
+    - {term: "senior product manager", location: "Netherlands", remote: false}
+    - {term: "founding product manager", location: "Netherlands", remote: false}
+    - {term: "head of product", location: "Netherlands", remote: false}
+    - {term: "AI product manager", location: "Netherlands", remote: false}
+    - {term: "product manager AI", location: "Netherlands", remote: false}
+    - {term: "senior product manager remote", location: "Europe", remote: true}
+    - {term: "founding product manager remote", location: "Europe", remote: true}
+    - {term: "AI product manager remote", location: "Europe", remote: true}
+
+geography:
+  # Location strings that are workable. Onsite/hybrid at home, or EU-remote.
+  include_hints:
+    - netherlands
+    - nederland
+    - amsterdam
+    - utrecht
+    - rotterdam
+    - den haag
+    - the hague
+    - eindhoven
+    - europe
+    - emea
+    - eu
+    - remote
+    - anywhere
+    - germany
+    - belgium
+    - spain
+    - portugal
+    - france
+    - ireland
+    - poland
+    - sweden
+    - denmark
+    - italy
+    - uk
+    - united kingdom
+  # Location strings that disqualify outright.
+  exclude_hints: [united states, usa, us only, canada, india, brazil, australia, singapore]
+  work_modes: [remote, hybrid, onsite]   # onsite accepted only near home
+
+industries:
+  # Bonus points when these appear in the description.
+  bonus:
+    b2b_saas: [b2b, saas, platform, api, integration, workflow]
+    ag_food: [agri, agro, food, dairy, farm, commodit]
+  # Not scored, used in the brief to flag positioning angle.
+  preferred: [B2B SaaS, AI workflows, integrations, growth, platform]
+
+languages:
+  fluent: [english]
+  # A posting demanding these gets flagged, not dropped. Such roles need a
+  # native-level review of the letter before sending.
+  flag_if_required: [dutch, nederlands, nederlandse taal]
+  dutch_level: "needs_confirmation"   # set to working/native once confirmed
+
+# --- priority criteria ------------------------------------------------------
+# Applied when ranking roles for application, on top of the scoring below.
+# This is an example shape. Replace the industries with the ones you actually
+# care about, or delete the block entirely.
+priority_criteria:
+  remote:
+    accept_any_industry: true
+    note: "Must be workable from your own country. A region-locked 'remote' does not count."
+  onsite_or_hybrid_local:
+    mission_industries:
+      - health
+      - food production
+      - agriculture
+      - renewable energy
+      - technology improving human life
+    early_stage_leadership:
+      titles: [head of product, founding product manager, first product manager, founding product lead]
+      requires: [early-stage startup, clear growth trajectory]
+      prefers: stock options
+    reject: "Local corporate roles that meet neither condition, however short the commute."
+
+# --- how the pipeline runs --------------------------------------------------
+cadence:
+  scans_per_day: 1
+  preferred_time: "07:30"       # local time
+  lookback_hours: 24            # weekly sweep uses 168
+  jobspy_sites: [indeed]        # linkedin added on the weekly sweep, it 429s
+
+scoring:
+  min_score: 5                  # below this a row is scanned but not surfaced
+  shortlist_score: 7            # at or above, flagged for a tailored application
+
+outputs:
+  write_cover_letters: true
+  letter_language: match_posting   # a foreign-language posting gets a matching draft
+  cv_variants_dir: cv-variants
+  applications_dir: applications
+
+# --- company research for the interview prep pack ---------------------------
+# The "Prep meeting" button builds a prep pack. When a model provider is
+# explicitly enabled it also researches the company and writes the findings sidecar.
+# Without a key the pack still builds from the posting alone and says so.
+#
+# Set the API key in the environment, never in this file:
+#     export JOBHUNT_API_KEY="sk-..."
+research:
+  # Deliberately opt in: research transmits the posting and candidate summary to
+  # the configured provider. Read README privacy notes before setting true.
+  enabled: false
+  # openai | anthropic | openai_compatible
+  provider: openai
+  model: gpt-4o-mini
+  # Environment variable holding the key. Nothing is read from this file.
+  api_key_env: JOBHUNT_API_KEY
+  # Only for provider openai_compatible (OpenRouter, Groq, a local server).
+  base_url: ""
+  # Ask the provider to ground the research in web search when it supports it.
+  web_search: true
+  timeout_seconds: 120
+  # Rebuild the sidecar when it is older than this. 0 disables expiry.
+  cache_days: 30
+
+# --- hard guardrails. The pipeline must not cross these. --------------------
+guardrails:
+  auto_submit: false            # never submits an application
+  create_accounts: false        # never registers on a job site or ATS
+  claims_source: evidence.yaml  # no claim in any CV or letter without an entry here
+  require_human_approval: [any application, any message to a recruiter]

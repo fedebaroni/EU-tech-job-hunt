@@ -1,0 +1,25 @@
+# Postings to pre-fill. Copy to targets.yaml and edit:
+#
+#     cp targets.example.yaml targets.yaml
+#
+# targets.yaml is gitignored, because which roles you are applying to is yours.
+#
+#   key   what you type to run a subset: `python3 prefill.py acme`
+#   label must match the document names, "CV <Your Name>, <label>.pdf"
+#   url   the application form, or the posting page that reveals it
+#
+# Nothing is ever submitted. The script fills and stops, with the browser open.
+
+- key: acme
+  label: Acme
+  url: https://job-boards.greenhouse.io/acme/jobs/1234567
+
+# Two live roles at one employer need a parenthetical label, never a number,
+# and the document names must match exactly.
+- key: globex_growth
+  label: Globex (Growth)
+  url: https://jobs.ashbyhq.com/globex/00000000-0000-0000-0000-000000000000/application
+
+- key: initech
+  label: Initech
+  url: https://apply.workable.com/initech/j/ABCDEF1234/apply/

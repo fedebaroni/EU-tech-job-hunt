@@ -1,0 +1,121 @@
+# Evidence store. The ONLY source of claims for any CV variant or cover letter.
+#
+# Copy this file to evidence.yaml and replace every entry with your own:
+#
+#     cp evidence.example.yaml evidence.yaml
+#
+# evidence.yaml is gitignored, because your record is yours.
+#
+# If a role needs a claim that is not here, the brief reports it as a gap and
+# asks you, rather than inventing one. Never add an entry you could not defend
+# in an interview.
+#
+# strength: strong = verifiable artifact or employer record
+#           medium = real but hard to evidence on paper
+#           weak   = true but thin, use only as supporting colour
+#
+# An entry whose claim starts with TODO is a PROMPT TO YOU, never used as
+# evidence. They surface in `jh.py init`, in the dashboard and in every brief.
+# Fill them when you are between applications: postings ask for these almost
+# verbatim, and their absence is usually the weakest part of an application.
+
+meta:
+  honesty_rules:
+    - Side projects are a personal product lab, never presented as employment.
+    - A product shipped but pre-scale is "shipped to production" or "early users", never "scaled to N users".
+    - Claim the work you actually did: architecture, specs, guardrails, review and shipping accountability.
+    - If a number cannot be traced to a record, leave it out rather than rounding it.
+
+evidence:
+  # --- professional track record -------------------------------------------
+  - id: current-b2b-ownership
+    theme: b2b_saas
+    claim: "Product manager for a B2B SaaS platform serving professional users, owning one product area end to end."
+    proof: "Employer record. Replace with the artifact or system you can point at."
+    tags: [b2b, saas, data, enterprise, platform, pricing]
+    strength: strong
+
+  - id: outcome-with-mechanism
+    theme: outcomes
+    claim: "Moved a named metric from X to Y, by changing a specific thing rather than shipping more features."
+    proof: "Dashboard, analytics export or employer record, dated."
+    tags: [growth, conversion, retention, activation, funnel]
+    strength: strong
+    note: "The mechanism matters more than the number. Interviewers probe how, not what."
+
+  - id: ai-workflows
+    theme: ai_product_tooling
+    claim: "Integrated AI workflows into how a product team actually works, including the guardrails and review steps."
+    proof: "Describable in detail in interview. Replace with your own initiative."
+    tags: [ai, llm, agent, product ops, enablement, tooling, ways of working]
+    strength: strong
+
+  - id: discovery-changed-direction
+    theme: discovery
+    claim: "Ran discovery whose evidence reversed a planned decision, before the team built it."
+    proof: "Research notes or the decision record."
+    tags: [discovery, research, interview, customer, evidence]
+    strength: strong
+
+  - id: high-consequence-product
+    theme: regulated_products
+    claim: "Worked on a product where an error has direct commercial or personal consequence for the user."
+    proof: "Replace with your own context."
+    tags: [regulated, high stakes, accuracy, trust, compliance adjacent]
+    strength: medium
+    note: "Not the same as statutory or legal execution. State the difference rather than blurring it."
+
+  # --- entries most senior postings ask for -------------------------------
+  # These start as TODO on purpose. Fill them from your own record.
+  - id: years-pm
+    theme: seniority
+    claim: "TODO: total years in product management, and years on products built by multiple teams."
+    proof: "TODO: fill from your CV. Needed for any posting with an explicit year floor."
+    tags: [seniority, years]
+    strength: weak
+
+  - id: multi-team-product
+    theme: multi_team_products
+    claim: "TODO: name a product where several teams built against one roadmap you owned, and the coordination you actually ran."
+    proof: "TODO"
+    tags: [multi-team, platform, stakeholder, roadmap]
+    strength: weak
+    note: "Requested verbatim by staff-level and public-sector postings. High value to fill."
+
+  - id: team-strengthening
+    theme: leadership
+    claim: "TODO: a concrete case where you made a product team stronger as a whole (process, rituals, hiring, mentoring, discovery habits)."
+    proof: "TODO"
+    tags: [team, coach, mentor, hire, manage, leadership]
+    strength: weak
+
+  - id: killed-idea-after-test
+    theme: judgment
+    claim: "TODO: something you killed or stopped, and the evidence that decided it."
+    proof: "TODO"
+    tags: [prioritisation, evidence, judgment, kill, stop]
+    strength: weak
+    note: "Asked in almost every senior interview. Worth preparing properly."
+
+  # --- domain colour, optional --------------------------------------------
+  - id: domain-affinity
+    theme: domain
+    claim: "A genuine, specific connection to a domain you want to work in."
+    proof: "Replace with yours, or delete this entry."
+    tags: [agri, food, health, energy, marketplace, fintech]
+    strength: medium
+
+# Declared gaps. The brief flags a posting that needs one of these so you can
+# decide how to handle it in conversation. Finished documents never state a gap:
+# see "Positive affirmation" in the README for why.
+gaps:
+  - id: line-management
+    text: "No formal line management of direct reports yet."
+    triggers: [manage a team, direct reports, line management, hiring manager]
+
+  - id: specific-stack
+    text: "A named technical stack you have not worked in directly."
+    triggers: []
+
+languages:
+  dutch_level: "needs_confirmation"

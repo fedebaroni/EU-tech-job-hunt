@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Name | CV</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #1b1b1b; font: 10pt Arial, sans-serif; }
+    main { width: 210mm; min-height: 297mm; padding: 18mm; }
+    section { margin: 0 0 8mm; } h1, h2 { margin: 0 0 3mm; }
+    .match-summary { border-top: 1px solid #999; padding-top: 4mm; }
+    @media print { main { break-after: page; } }
+  </style>
+</head>
+<body>
+  <main aria-label="Curriculum vitae">
+    <header data-cv-section="identity"><h1>Your Name</h1><p>Location | email@example.test | +00 000 0000</p></header>
+    <section data-cv-section="summary"><h2>Summary</h2><p>Editable, truthful professional summary.</p></section>
+    <section data-cv-section="experience"><h2>Experience</h2><p>Role, employer, dates, and evidence-backed outcomes.</p></section>
+    <section data-cv-section="education"><h2>Education</h2><p>Qualification and institution.</p></section>
+    <section data-cv-section="skills"><h2>Skills</h2><p>Evidence-backed skills.</p></section>
+    <section class="match-summary" data-cv-section="match-summary"><h2>Match summary</h2><p>Optional visible, evidence-backed role match summary.</p></section>
+    <!-- Add private source assets under master-assets/ with meaningful alt text. -->
+  </main>
+</body>
+</html>
