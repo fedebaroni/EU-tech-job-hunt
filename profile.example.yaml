@@ -149,6 +149,38 @@ cadence:
   lookback_hours: 24            # weekly sweep uses 168
   jobspy_sites: [indeed]        # linkedin added on the weekly sweep, it 429s
 
+# --- LinkedIn guest-search safety budget ------------------------------------
+# This pipeline never authenticates to LinkedIn. Guest discovery is capped at
+# the request layer; employer ATS enrichment is not budgeted.
+#
+# Do not add proxies, TLS/User-Agent rotation or an authenticated LinkedIn MCP
+# collector. See docs/linkedin-integration-design-v3.md.
+rate_limits:
+  linkedin:
+    # Hard ceilings, rolling windows. `jh.py scan` refuses instead of borrowing
+    # from tomorrow. One request is spent even if LinkedIn responds with 429.
+    per_day_requests: 6
+    per_week_requests: 30
+    hours_window: [8, 22]         # local clock, never an overnight crawl
+    spacing_seconds: [30, 90]     # random gap between requests
+    # JobSpy has 10 cards/page. Keep this 10: it makes 1 query = 1 HTTP request.
+    results_wanted: 10
+    lookback_hours: 24            # --weekly does not widen LinkedIn
+    queries:                      # add only high-yield term@location pairs
+      - senior product manager@Netherlands
+      - head of product@Netherlands
+      - AI product manager@Netherlands
+      - senior product manager remote@Europe
+    min_interval_hours: 20
+    backoff_hours: [6, 12, 24, 48]
+    max_backoff_hours: 72
+    stop_day_on_429: true
+  indeed:
+    min_interval_hours: 0
+    request_spacing_seconds: 4
+    backoff_hours: [1, 3, 6, 12]
+    max_backoff_hours: 24
+
 scoring:
   min_score: 5                  # below this a row is scanned but not surfaced
   shortlist_score: 7            # at or above, flagged for a tailored application

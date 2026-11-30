@@ -53,6 +53,24 @@ td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;font
 tr:last-child td{border-bottom:none}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
+.budget{display:flex;flex-direction:column;gap:18px}
+.budget-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.budget-row{display:flex;flex-direction:column;gap:7px}
+.budget-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.budget-label{font-size:13px;font-weight:600;color:var(--ink)}
+.budget-count{font-variant-numeric:tabular-nums;font-size:22px;font-weight:650;letter-spacing:-.02em;color:var(--ink)}
+.budget-count .of{font-size:13px;font-weight:500;color:var(--mut)}
+.track{height:7px;border-radius:999px;background:var(--line);overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--accent);transition:width .5s cubic-bezier(.22,.61,.36,1)}
+.fill.warn{background:var(--warn)}
+.fill.bad{background:var(--bad)}
+.segs{display:flex;gap:3px;flex-wrap:wrap}
+.seg{width:14px;height:4px;border-radius:2px;background:var(--line)}
+.seg.spent{background:var(--mut)}
+.budget-foot{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:4px;border-top:1px solid var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--mut)}
+.budget-foot b{color:var(--ink);font-weight:600}
+@media (max-width:520px){.budget-head{flex-direction:column}.segs{display:none}}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;
 font-weight:600;letter-spacing:.3px;background:#eef0f3;color:var(--mut)}
 .pill.ok{background:#e6f4ec;color:var(--ok)}
@@ -197,6 +215,41 @@ def render() -> Path:
         P.append("<div class='card'><div class='lbl'>Last scan</div>"
                  "<div class='kpi sm'>never</div><div class='note'>run a scan</div></div>")
     P.append("</div>")
+
+    # LinkedIn request budget. Only this source is budgeted: boards and ATS JSON are free.
+    import budget
+    bpol = budget.policy(profile)
+    b = budget.state(con, bpol)
+    day_pct = 0 if not b["day_cap"] else round(b["day_used"] / b["day_cap"] * 100)
+    week_pct = 0 if not b["week_cap"] else round(b["week_used"] / b["week_cap"] * 100)
+    tone = "ok" if b["spendable"] else "warn"
+    if b["day_left"] == 0 or b["week_left"] == 0:
+        tone = "bad"
+    head_pill = (f"<span class='pill ok'>{b['day_left']} left today</span>"
+                 if b["spendable"] else f"<span class='pill {tone}'>{e(b['blocker'])}</span>")
+    renews = (f"renews {eu(b['renews'].isoformat(timespec='seconds'))}"
+              if b["renews"] else "fully available")
+    last_req = (ago(b["last_request"].isoformat(timespec="seconds"))
+                if b["last_request"] else "never")
+    P.append("<section><h2>LinkedIn request budget</h2>")
+    P.append(f"<div class='card budget'><div class='budget-head'><div>"
+             f"<div class='lbl'>Guest search requests &middot; rolling windows</div>"
+             f"<div class='note'>discovery only. Enrichment hits employer ATS, which is not budgeted.</div>"
+             f"</div>{head_pill}</div>")
+    for label, used, cap, pct, left, when in (
+        ("Today", b["day_used"], b["day_cap"], day_pct, b["day_left"], b["day_renews"]),
+        ("This week", b["week_used"], b["week_cap"], week_pct, b["week_left"], b["week_renews"]),
+    ):
+        seg = "".join(f"<span class='seg{' spent' if i < used else ''}'></span>" for i in range(cap)) if cap <= 40 else ""
+        P.append(f"<div class='budget-row'><div class='budget-meta'><span class='budget-label'>{label}</span>"
+                 f"<span class='budget-count'>{used}<span class='of'>/{cap}</span></span></div>"
+                 f"<div class='track'><div class='fill {tone}' style='width:{min(pct,100)}%'></div></div>"
+                 f"<div class='segs'>{seg}</div><div class='note'>{left} remaining"
+                 f"{' &middot; next slot ' + eu(when.isoformat(timespec='seconds')) if when else ''}</div></div>")
+    hw = b["hours_window"]
+    P.append(f"<div class='budget-foot'><span>window <b>{hw[0]:02d}:00&ndash;{hw[1]:02d}:00</b></span>"
+             f"<span>pacing <b>{bpol['spacing_seconds'][0]}&ndash;{bpol['spacing_seconds'][1]}s</b> jittered</span>"
+             f"<span>last request <b>{last_req}</b></span><span>{renews}</span></div></div></section>")
 
     # Pipeline
     P.append("<section><h2>Pipeline</h2><div class='grid'>")

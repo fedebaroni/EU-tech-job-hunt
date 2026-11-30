@@ -79,7 +79,7 @@ def cmd_scan(args) -> int:
           file=sys.stderr)
     res = scan.run(lookback=lookback, sites=sites, results=args.results,
                    max_detail=args.max_detail, sources=args.sources,
-                   min_score=args.min_score)
+                   min_score=args.min_score, force=args.force)
     print(f"\nraw {res['raw']} -> kept {res['kept']} (new: {res['new']})")
     print(f"csv:  {res['csv']}")
     _digest(res["rows"])
@@ -238,6 +238,8 @@ def main() -> int:
     s.add_argument("--weekly", action="store_true", help="168h lookback + linkedin")
     s.add_argument("--sites", default=None, help="jobspy sites, comma separated")
     s.add_argument("--sources", default="all", choices=["all", "jobspy", "boards"])
+    s.add_argument("--force", action="store_true",
+                   help="ignore per-source rate-limit cooldowns (use sparingly)")
     s.add_argument("--results", type=int, default=40)
     s.add_argument("--max-detail", type=int, default=40)
     s.add_argument("--min-score", type=int, default=None)
