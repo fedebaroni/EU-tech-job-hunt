@@ -93,10 +93,54 @@ Edit `prefill/answers.py` only with evidence-backed drafts, and edit `prefill/ta
 
 The runner uses a dedicated Chrome-for-Testing profile, never a personal Chrome profile, and writes its local audit report to `prefill/prefill_report.json`. It fails closed when `guardrails.auto_submit` or `guardrails.create_accounts` is true; it never submits or creates an account and leaves salary, demographics, consent, and declared review fields blank. Inspect the open form and `prefill/prefill_report.json`, answer remaining questions, and submit personally only after a human review.
 
+## Agent skills
+
+`skills/` holds four agent skills that teach a coding agent (Claude Code, Hermes Agent, or any agent that reads `SKILL.md` files) how to drive this repo. Each is a folder with a `SKILL.md` (YAML frontmatter with `name` and `description`, then instructions). The agent loads one when your request matches its description.
+
+| Skill | What it does |
+|---|---|
+| `job-hunt-copilot` | Runs the pipeline: init, scan, status, brief, prep, log an application, dashboard, config changes. Start here. |
+| `tech-job-hunt-eu` | Job source registry and collector debugging: zero-row sources, broken boards, adding a board. |
+| `job-posting-liveness-verification` | Re-checks stored roles against the employer ATS, drops closed ones with evidence, swaps in direct apply links. |
+| `resume-html-tailoring` | Recreates your CV PDF as an editable HTML master, tailors a variant per role from `evidence.yaml`, exports and QA-checks PDFs. |
+
+All four obey the guardrails in `profile.yaml`: no auto-submit, no account creation, no claim without an `evidence.yaml` entry.
+
+### Install
+
+The skills use paths relative to the repo root, so the agent must run with this repo as its working directory (or you tell it where the repo is).
+
+Claude Code, project-level (only active inside this repo):
+
+    mkdir -p .claude/skills
+    for s in skills/*/; do ln -s "../../$s" ".claude/skills/$(basename "$s")"; done
+
+Claude Code, user-level (available everywhere):
+
+    mkdir -p ~/.claude/skills
+    for s in skills/*/; do ln -s "$PWD/$s" ~/.claude/skills/; done
+
+Hermes Agent:
+
+    mkdir -p ~/.hermes/skills/job-hunt
+    for s in skills/*/; do ln -s "$PWD/$s" ~/.hermes/skills/job-hunt/; done
+
+Symlinks keep the skills current with `git pull`. Copy the folders instead (`cp -R skills/* <target>/`) if you want a frozen version. Other agents: point them at `skills/<name>/SKILL.md` as instructions. Start a new agent session after installing so the skills are discovered.
+
+### First run
+
+1. Do the Quick start above: venv, `profile.yaml`, `evidence.yaml`.
+2. Fill `profile.yaml` (target titles, geography, queries) and replace every example entry in `evidence.yaml` with claims you can defend.
+3. Open your agent in the repo root and ask: "run the job hunt".
+4. The agent runs `jh.py init`, `jh.py scan` and `jh.py status`, then lists new and shortlisted roles. From there ask it to "check these are still open", "brief the <company> role" or "tailor my CV for <company>".
+
+The agent prepares; you review and submit. Ask it to log an application only after you have sent it.
+
 ## Troubleshooting and privacy
 
 - Missing config: copy the example files as above; private files are gitignored.
-- Missing packages: activate the venv and rerun the install command.
+- Missing packages: activate the venv and rerun the install command. The scraper package is `python-jobspy`; the unrelated `jobspy` package on PyPI does not work.
+- Browser smoke test fails with "Executable doesn't exist": run `.venv/bin/python -m playwright install chromium` once.
 - No provider key or disabled research: this is expected; use the posting-only pack or deliberately configure research.
 - Port conflict: `jh.py dashboard --port 8766`.
 - Static dashboard buttons: run `jh.py dashboard`, not `--static`.

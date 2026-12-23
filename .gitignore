@@ -1,4 +1,6 @@
 .venv/
+# Local agent skill symlinks created per README "Agent skills"; the source is skills/.
+.claude/
 .team-review/
 .team-brief.md
 __pycache__/
