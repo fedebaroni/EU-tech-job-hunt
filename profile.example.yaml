@@ -63,6 +63,20 @@ search:
   # Signals worth extra points in the title or description.
   ai_markers: [ai, ml, machine learning, llm, genai, generative, agent]
 
+  # Indeed has one site per country (no Europe-wide Indeed). Each query goes to
+  # the Indeed of, first match wins:
+  #   1. its own indeed_country, e.g.  {..., indeed_country: germany}
+  #   2. its location, when that is an Indeed country ("Germany")
+  #   3. nowhere: a region location (Europe, EU, EMEA, worldwide) is skipped on
+  #      Indeed and sent to LinkedIn only
+  #   4. this default (cities such as "Amsterdam" land here)
+  # Supported names: austria, belgium, czech republic, denmark, finland, france,
+  # germany, greece, hungary, ireland, italy, luxembourg, netherlands, norway,
+  # poland, portugal, romania, spain, sweden, switzerland, uk, usa, and more.
+  # `jh.py init` rejects a typo and lists them all; `jh.py config` shows where
+  # every query goes.
+  indeed_country: netherlands
+
   # Queries sent to the JobSpy boards. Keep under ~8, each is a round trip.
   queries:
     - {term: "senior product manager", location: "Netherlands", remote: false}

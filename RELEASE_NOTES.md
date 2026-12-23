@@ -4,6 +4,26 @@ Local-only pipeline. Versions are dated, not semver-published.
 
 ---
 
+## 2026-12-23: Indeed routed per country
+
+### Fixed
+
+- Indeed queries with a region location ("Europe") were sent to Dutch Indeed
+  with `country_indeed` hardcoded to Netherlands. Indeed has no Europe-wide
+  site, so they returned 0 rows every scan and looked like a soft block.
+- New `indeed_routing.py` picks the Indeed country per query: the query's own
+  `indeed_country`, else its location when that is a country, else skip Indeed
+  for region locations (they still go to LinkedIn), else the new
+  `search.indeed_country` default (`netherlands`). Existing configs keep working.
+
+### Added
+
+- `jh.py init` fails with the list of supported countries on a typo.
+- `jh.py config` prints where every query goes on Indeed.
+- `tests/test_indeed_routing.py`, no network.
+
+---
+
 ## 2026-11-30 — Budget-gated LinkedIn discovery
 
 First tracked release. The repository starts here; the pipeline itself predates

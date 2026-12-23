@@ -59,6 +59,19 @@ def cmd_init(args) -> int:
     tables = [r[0] for r in con.execute(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
     print(f"tables:    {', '.join(tables)}")
+    import indeed_routing
+    problems = indeed_routing.validate(profile)
+    if problems:
+        print("\nindeed_country problems (fix profile.yaml, nothing was scanned):")
+        for line in problems:
+            print(f"  - {line}")
+        print("supported: " + ", ".join(sorted(indeed_routing.supported_countries())))
+        return 1
+    skipped = [q for q in profile["search"]["queries"]
+               if indeed_routing.route(q, profile)[0] is None]
+    if skipped:
+        print(f"indeed:    {len(skipped)} region queries skipped on Indeed "
+              f"(LinkedIn only), see `jh.py config`")
     if todo:
         print("\nTODO evidence entries (fill these, they are asked for by name):")
         for t in todo:
@@ -221,8 +234,14 @@ def cmd_dashboard(args) -> int:
 
 
 def cmd_config(args) -> int:
+    import indeed_routing
     profile = core.load_profile()
     print(json.dumps(profile, indent=2, ensure_ascii=False, default=str))
+    print("\nIndeed routing (query -> Indeed country):")
+    for line in indeed_routing.describe(profile):
+        print(line)
+    for line in indeed_routing.validate(profile):
+        print(f"  PROBLEM: {line}")
     return 0
 
 

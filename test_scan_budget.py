@@ -245,7 +245,11 @@ con = fresh()
 calls = install(lambda i: FakeDF([row(i)]))
 errs = []
 scan.collect_jobspy(PROFILE, 24, ["indeed"], 40, errs, con)
-check("all 8 queries ran for indeed", len(calls), 8)
+check("every non-region query ran for indeed (Europe ones are LinkedIn-only)",
+      len(calls), sum(1 for q in PROFILE["search"]["queries"]
+                      if scan.indeed_routing.route(q, PROFILE)[0]))
+check("no region query sent to indeed",
+      [c["location"] for c in calls if c["location"] == "Europe"], [])
 check("no ledger rows for indeed",
       con.execute("SELECT COUNT(*) FROM source_requests").fetchone()[0], 0)
 check("indeed kept the CLI results_wanted",

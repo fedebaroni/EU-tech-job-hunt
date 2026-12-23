@@ -16,6 +16,7 @@ import core
 import db
 import jobspy_outcome as outcome
 import ratelimit
+import indeed_routing
 
 ROOT_DOC = "docs/linkedin-integration-design-v2.md"
 
@@ -43,6 +44,8 @@ def _hours_until_next_window(bpol: dict) -> int:
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "output"
+# country_indeed is required by JobSpy even for non-Indeed sites; unused there.
+DEFAULT_INDEED = indeed_routing.DEFAULT_COUNTRY
 
 
 def collect_jobspy(profile: dict, lookback: int, sites: list[str],
@@ -81,6 +84,15 @@ def collect_jobspy(profile: dict, lookback: int, sites: list[str],
         for i, q in enumerate(queries):
             label = f"{source}:{q['term']}@{q['location']}"
 
+            # Indeed is one site per country; a region query cannot run there.
+            # Skipped before any request, so it never reads as a zero-row block.
+            country = DEFAULT_INDEED
+            if site == "indeed":
+                country, why = indeed_routing.route(q, profile)
+                if country is None:
+                    print(f"  {label:52s} -> SKIP {why}", file=sys.stderr)
+                    continue
+
             # Budget gate, checked per request because that is the unit that
             # leaves the machine. results_wanted == jobs_per_page keeps
             # 1 query == 1 request; test_scan_budget asserts it.
@@ -104,7 +116,7 @@ def collect_jobspy(profile: dict, lookback: int, sites: list[str],
                     site_name=[site],
                     search_term=q["term"],
                     location=q["location"],
-                    country_indeed="Netherlands",
+                    country_indeed=country,
                     results_wanted=site_results,
                     hours_old=site_lookback,
                     is_remote=bool(q.get("remote")),
