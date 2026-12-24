@@ -11,23 +11,22 @@
 candidate:
   # Used for document file names, letter headers and the interview prep pack.
   name: Your Name
-  based_in: Netherlands
-  available_from: "2027-02-01"
-  work_authorisation: "EU resident, no sponsorship needed"
+  based_in: Your country
+  available_from: ""   # optional; use your actual date if relevant
+  work_authorisation: ""  # describe where you may legally work; never copy a guess
   # Contact block printed on cover letters. Leave a field empty to omit it.
   email: you@example.com
   phone: ""
   linkedin: ""
-  # One or two sentences in your own voice. Used as the candidate briefing in the
-  # interview prep pack and the simulated-interview prompt. Keep it factual:
-  # every claim here should be defensible in an interview.
-  summary: >-
-    Product manager with experience across B2B SaaS and marketplaces. Replace this
-    with your own scope and the outcomes you can evidence, then keep evidence.yaml
-    as the detailed source of claims.
+  # One or two factual sentences in your own voice. This is required for
+  # candidate-specific briefs, prep and documents.
+  summary: "TODO: write a factual summary of your product scope and outcomes."
 
 # --- what counts as a match -------------------------------------------------
 search:
+  # This is an NL senior-PM preset, not a universal search. Review queries,
+  # titles, geography and legal work location before switching this to true.
+  target_confirmed: false
   # Titles that qualify. Matched case-insensitively against the job title.
   titles_include:
     - product manager
@@ -135,27 +134,6 @@ languages:
   flag_if_required: [dutch, nederlands, nederlandse taal]
   dutch_level: "needs_confirmation"   # set to working/native once confirmed
 
-# --- priority criteria ------------------------------------------------------
-# Applied when ranking roles for application, on top of the scoring below.
-# This is an example shape. Replace the industries with the ones you actually
-# care about, or delete the block entirely.
-priority_criteria:
-  remote:
-    accept_any_industry: true
-    note: "Must be workable from your own country. A region-locked 'remote' does not count."
-  onsite_or_hybrid_local:
-    mission_industries:
-      - health
-      - food production
-      - agriculture
-      - renewable energy
-      - technology improving human life
-    early_stage_leadership:
-      titles: [head of product, founding product manager, first product manager, founding product lead]
-      requires: [early-stage startup, clear growth trajectory]
-      prefers: stock options
-    reject: "Local corporate roles that meet neither condition, however short the commute."
-
 # --- how the pipeline runs --------------------------------------------------
 cadence:
   scans_per_day: 1
@@ -200,8 +178,6 @@ scoring:
   shortlist_score: 7            # at or above, flagged for a tailored application
 
 outputs:
-  write_cover_letters: true
-  letter_language: match_posting   # a foreign-language posting gets a matching draft
   cv_variants_dir: cv-variants
   applications_dir: applications
 

@@ -314,6 +314,7 @@ def build(job_id: str, con=None, evidence: dict | None = None,
     con = con or db.init()
     evidence = evidence or core.load_evidence()
     profile = profile or core.load_profile()
+    core.require_documents_ready(profile, evidence)
     out = out_dir or OUT_DIR
     out.mkdir(parents=True, exist_ok=True)
 

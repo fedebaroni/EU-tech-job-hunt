@@ -80,6 +80,7 @@ def collect_jobspy(profile: dict, lookback: int, sites: list[str],
 
         site_rows: list[dict] = []
         site_errors: list[str] = []
+        skipped_region_queries = 0
         throttled = False
         for i, q in enumerate(queries):
             label = f"{source}:{q['term']}@{q['location']}"
@@ -90,6 +91,7 @@ def collect_jobspy(profile: dict, lookback: int, sites: list[str],
             if site == "indeed":
                 country, why = indeed_routing.route(q, profile)
                 if country is None:
+                    skipped_region_queries += 1
                     print(f"  {label:52s} -> SKIP {why}", file=sys.stderr)
                     continue
 
@@ -158,6 +160,10 @@ def collect_jobspy(profile: dict, lookback: int, sites: list[str],
                     errors.append(f"{label}: zero rows with throttle wording")
 
         rows.extend(site_rows)
+        if skipped_region_queries == len(queries) and not site_rows:
+            message = "all configured queries are region-only; Indeed is per-country"
+            errors.append(f"{source}: {message}")
+            site_errors.append(message)
         if not throttled:
             db.record_source(con, source, len(site_rows),
                              "; ".join(site_errors)[:400])
@@ -211,7 +217,24 @@ def run(lookback: int | None = None, sites: list[str] | None = None,
     kept: list[dict] = []
     seen_keys: set[str] = set()
     for row, site in raw:
-        if not core.passes_filters(row, rx):
+        eligibility = core.location_decision(row, profile)
+        if eligibility == "incompatible":
+            # Do not create a new incompatible role or silently leave an older
+            # auto-shortlisted copy recommended after its location changed.
+            key = core.dedupe_key(row)
+            existing = con.execute("SELECT status FROM jobs WHERE id=?", (key,)).fetchone()
+            if existing and existing["status"] in ("new", "shortlisted", "briefed"):
+                rec = core.normalise(row, site)
+                fit, _ = core.score(row, rx)
+                rec.update(id=key, fit=fit,
+                           why="location incompatible: verify on employer posting",
+                           lang_flags=core.language_flags(row, rx))
+                db.upsert_job(con, rec)
+                if existing["status"] != "new":
+                    db.set_status(con, key, "new",
+                                  "Location changed to incompatible; review before re-shortlisting")
+            continue
+        if not core.passes_filters(row, rx, profile):
             continue
         key = core.dedupe_key(row)
         if key in seen_keys:
@@ -221,7 +244,8 @@ def run(lookback: int | None = None, sites: list[str] | None = None,
         fit, why = core.score(row, rx)
         if fit < min_score:
             continue
-        rec.update(id=key, fit=fit, why="; ".join(why),
+        rec.update(id=key, fit=fit, why="; ".join(why +
+                   (["eligibility unverified"] if eligibility == "unknown" else [])),
                    lang_flags=core.language_flags(row, rx))
         kept.append(rec)
 
@@ -229,7 +253,7 @@ def run(lookback: int | None = None, sites: list[str] | None = None,
     for rec in kept:
         if db.upsert_job(con, rec):
             new_ids.append(rec["id"])
-            if rec["fit"] >= shortlist_at:
+            if rec["fit"] >= shortlist_at and "eligibility unverified" not in rec["why"]:
                 db.set_status(con, rec["id"], "shortlisted",
                               f"auto: fit {rec['fit']} >= {shortlist_at}")
     con.commit()

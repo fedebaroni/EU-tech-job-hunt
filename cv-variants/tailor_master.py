@@ -57,7 +57,12 @@ def tailor(master: Path, role_spec: Path, evidence: Path, output: Path) -> Path:
     replacements = spec.get("replacements")
     if not isinstance(replacements, dict) or not replacements:
         raise SystemExit("Role spec requires a non-empty replacements mapping.")
-    evidence_ids = {str(item.get("id")) for item in evidence_data.get("evidence", []) if isinstance(item, dict)}
+    evidence_ids = {str(item["id"]) for item in evidence_data.get("evidence", [])
+                    if isinstance(item, dict) and item.get("id")
+                    and str(item.get("claim") or "").strip()
+                    and str(item.get("proof") or "").strip()
+                    and not any(str(item.get(field) or "").strip().upper().startswith("TODO")
+                                for field in ("claim", "proof"))}
     html = master.read_text(encoding="utf-8")
     changes = []
     for selector, payload in replacements.items():
@@ -66,6 +71,8 @@ def tailor(master: Path, role_spec: Path, evidence: Path, output: Path) -> Path:
         ids = payload.get("evidence_ids", [])
         if not isinstance(ids, list) or any(not isinstance(item, str) for item in ids):
             raise SystemExit(f"Replacement {selector!r} evidence_ids must be a list of strings.")
+        if not ids:
+            raise SystemExit(f"Replacement {selector!r} needs at least one real evidence ID.")
         absent = set(ids) - evidence_ids
         if absent:
             raise SystemExit(f"Replacement {selector!r} references absent evidence IDs: {sorted(absent)!r}")

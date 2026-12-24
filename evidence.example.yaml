@@ -30,37 +30,37 @@ evidence:
   # --- professional track record -------------------------------------------
   - id: current-b2b-ownership
     theme: b2b_saas
-    claim: "Product manager for a B2B SaaS platform serving professional users, owning one product area end to end."
-    proof: "Employer record. Replace with the artifact or system you can point at."
+    claim: "TODO: describe a product area you actually owned, or delete this entry."
+    proof: "TODO: point to a defensible record or first-hand account."
     tags: [b2b, saas, data, enterprise, platform, pricing]
     strength: strong
 
   - id: outcome-with-mechanism
     theme: outcomes
-    claim: "Moved a named metric from X to Y, by changing a specific thing rather than shipping more features."
-    proof: "Dashboard, analytics export or employer record, dated."
+    claim: "TODO: state a measured result and what you changed, or delete this entry."
+    proof: "TODO: name a dated record or first-hand account."
     tags: [growth, conversion, retention, activation, funnel]
     strength: strong
     note: "The mechanism matters more than the number. Interviewers probe how, not what."
 
   - id: ai-workflows
     theme: ai_product_tooling
-    claim: "Integrated AI workflows into how a product team actually works, including the guardrails and review steps."
-    proof: "Describable in detail in interview. Replace with your own initiative."
+    claim: "TODO: describe an AI workflow you actually introduced, or delete this entry."
+    proof: "TODO: describe your actual initiative and its evidence."
     tags: [ai, llm, agent, product ops, enablement, tooling, ways of working]
     strength: strong
 
   - id: discovery-changed-direction
     theme: discovery
-    claim: "Ran discovery whose evidence reversed a planned decision, before the team built it."
-    proof: "Research notes or the decision record."
+    claim: "TODO: describe research that changed a real decision, or delete this entry."
+    proof: "TODO: cite your research notes or decision record."
     tags: [discovery, research, interview, customer, evidence]
     strength: strong
 
   - id: high-consequence-product
     theme: regulated_products
-    claim: "Worked on a product where an error has direct commercial or personal consequence for the user."
-    proof: "Replace with your own context."
+    claim: "TODO: describe a product with real user consequences, or delete this entry."
+    proof: "TODO: describe your own product context."
     tags: [regulated, high stakes, accuracy, trust, compliance adjacent]
     strength: medium
     note: "Not the same as statutory or legal execution. State the difference rather than blurring it."
@@ -100,22 +100,14 @@ evidence:
   # --- domain colour, optional --------------------------------------------
   - id: domain-affinity
     theme: domain
-    claim: "A genuine, specific connection to a domain you want to work in."
-    proof: "Replace with yours, or delete this entry."
+    claim: "TODO: add a real connection to a domain you want to work in, or delete this entry."
+    proof: "TODO: describe your specific connection."
     tags: [agri, food, health, energy, marketplace, fintech]
     strength: medium
 
-# Declared gaps. The brief flags a posting that needs one of these so you can
-# decide how to handle it in conversation. Finished documents never state a gap:
-# see "Positive affirmation" in the README for why.
-gaps:
-  - id: line-management
-    text: "No formal line management of direct reports yet."
-    triggers: [manage a team, direct reports, line management, hiring manager]
-
-  - id: specific-stack
-    text: "A named technical stack you have not worked in directly."
-    triggers: []
+# Add a gap only if you personally confirmed it; absence of evidence is not a
+# confirmed gap. The dashboard can show these to you, never in a CV or letter.
+gaps: []
 
 languages:
   dutch_level: "needs_confirmation"

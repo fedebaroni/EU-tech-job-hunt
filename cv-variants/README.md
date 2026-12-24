@@ -4,17 +4,19 @@ The tracked generic builder (`build.py` and `build_example.py`) is a fallback te
 
 ## Local-only macOS path
 
-1. Create a fresh environment from repository root:
+1. Create a fresh environment from the repository root with Python 3.11 or 3.12 (not the macOS system Python 3.9):
 
-       python3 -m venv .venv
+       python3.11 -m venv .venv
        .venv/bin/python -m pip install -r requirements.txt
+
+   Alternatively: `uv venv --python 3.12 .venv` and `uv pip install --python .venv/bin/python -r requirements.txt`. See the root README for the first-run profile setup.
 
 2. Create private folders and put your original CV PDF and optional truthful metadata there. These paths are Git ignored:
 
        mkdir -p cv-variants/source/roles cv-variants/variants cv-variants/qa
        # Copy your original only to cv-variants/source/original.pdf
 
-   An original CV can contain sensitive personal data. Before adding anything, use `git status --ignored` and `git check-ignore -v cv-variants/source/original.pdf` to confirm it remains ignored.
+   An original CV can contain sensitive personal data. Before adding anything, run `git check-ignore -v cv-variants/source/original.pdf cv-variants/master_cv.html cv-variants/build_acme.py cv-variants/assets/profile-photo.png` and inspect `git status --short`. All private content belongs in ignored paths, including any copied builder; never replace the tracked `build.py` or `app_shell.py` renderer with your history.
 
 3. Inspect the PDF locally (no OCR, network, browser, or external service):
 

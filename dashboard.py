@@ -10,6 +10,7 @@ import html
 from pathlib import Path
 from urllib.parse import urlparse
 
+import brief
 import core
 import db
 
@@ -177,18 +178,35 @@ def render() -> Path:
     by = st["by_status"]
     active_pipeline = ["new", "shortlisted", "briefed"]
     pipeline_order = [s for s in active_pipeline if by.get(s)]
-    todo_ev = [x for x in evidence["evidence"] if str(x.get("claim", "")).startswith("TODO")]
-    strong = [x for x in evidence["evidence"] if x.get("strength") == "strong"]
+    todo_ev = [x for x in evidence["evidence"] if brief.is_todo(x)]
+    strong = [x for x in core.usable_evidence(evidence) if x.get("strength") == "strong"]
+    setup_issues = core.profile_setup_issues(profile)
+    evidence_ready = bool(core.usable_evidence(evidence))
 
     P: list[str] = []
     P.append(f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
              f"<meta name='viewport' content='width=device-width,initial-scale=1'>"
              f"<title>Job hunt</title><style>{CSS}</style></head><body><div class='wrap'>")
-    P.append(f"<div class='head'><div class='head-copy'><h1>Job hunt</h1><div class='sub'>{e(profile['candidate']['name'])} "
-             f"&middot; available {eu(profile['candidate']['available_from'], False)} "
+    identity = e(profile['candidate']['name']) if not setup_issues else "Setup needed"
+    available = profile['candidate'].get('available_from')
+    availability = f" &middot; available {eu(available, False)}" if available else ""
+    P.append(f"<div class='head'><div class='head-copy'><h1>Job hunt</h1>"
+             f"<div class='sub'>{identity}{availability} "
              f"&middot; dashboard generated {eu(db.now())}</div></div>"
-             "<div class='actions'><button id='runScan' type='button'>Run scan</button>"
+             f"<div class='actions'><button id='runScan' type='button'"
+             f"{' data-setup=required disabled' if setup_issues else ''}"
+             f"{' data-evidence=missing' if not evidence_ready else ''}>Run scan</button>"
              "<span class='run-note' id='runNote'></span></div></div>")
+    if setup_issues:
+        P.append("<section class='card'><h2>Finish setup before scanning</h2><ol>"
+                 + "".join(f"<li>{e(issue)}</li>" for issue in setup_issues)
+                 + "</ol><p>Update <code>profile.yaml</code>, then run "
+                   "<code>.venv/bin/python jh.py init</code>.</p></section>")
+    elif not evidence_ready:
+        P.append("<section class='card'><h2>Evidence needed for documents</h2>"
+                 "<p>You can scan now. Add truthful claims and proof to "
+                 "<code>evidence.yaml</code> before making briefs, prep packs or CVs.</p>"
+                 "</section>")
 
     # Success metrics
     P.append("<div class='grid'>")
@@ -269,9 +287,11 @@ def render() -> Path:
         for j in jobs:
             flag = (" <span class='pill warn'>NL</span>"
                     if (j["lang_flags"] or "").find("dutch") >= 0 else "")
+            eligibility = (" <span class='pill warn'>Eligibility unverified</span>"
+                           if "eligibility unverified" in (j["why"] or "") else "")
             P.append(
                 f"<tr><td class='fit'>{j['fit']}</td>"
-                f"<td>{external_link(j['url'], j['title'])}{flag}"
+                f"<td>{external_link(j['url'], j['title'])}{flag}{eligibility}"
                 f"<div class='mono'>{e(j['site'])}</div></td>"
                 f"<td>{e(j['company'])}</td><td>{e(j['location'])}</td>"
                 f"<td><span class='pill {STATUS_PILL.get(j['status'], '')}'>{e(j['status'])}</span></td>"
@@ -313,8 +333,10 @@ def render() -> Path:
                 pill = "<span class='pill warn'>zero rows</span>"
             else:
                 pill = "<span class='pill ok'>ok</span>"
+            detail = (f"<div class='mono'>{e(s['last_error'])}</div>"
+                      if s["last_error"] else "")
             P.append(f"<tr><td>{e(s['source'])}</td><td>{s['last_rows']}</td>"
-                     f"<td class='mono'>{eu(s['last_ok'])}</td><td>{pill}</td></tr>")
+                     f"<td class='mono'>{eu(s['last_ok'])}</td><td>{pill}{detail}</td></tr>")
         P.append("</table>")
     else:
         P.append("<div class='empty'>No source has run yet.</div>")
@@ -325,9 +347,11 @@ def render() -> Path:
              + "".join(f"<span>{e(t)}</span>" for t in profile["search"]["titles_include"])
              + "</div>")
     P.append("<div class='lbl' style='margin-top:10px'>Geography</div><div class='chips'>"
+             + f"<span>Based in {e(profile['candidate'].get('based_in') or 'not set')}</span>"
              + "".join(f"<span>{e(t)}</span>" for t in
-                       ["NL onsite/hybrid", "EU remote"] + profile["industries"]["preferred"])
-             + "</div>")
+                       profile['geography']['include_hints'][:8])
+             + "</div><div class='note'>Remote eligibility is checked separately; "
+               "unclear roles need manual review.</div>")
     P.append(f"<div class='lbl' style='margin-top:10px'>Thresholds</div>"
              f"<div class='note'>surface at fit &ge; {profile['scoring']['min_score']}, "
              f"auto-shortlist at &ge; {profile['scoring']['shortlist_score']} &middot; "
@@ -393,6 +417,18 @@ def render() -> Path:
       b.disabled = true;
       b.title = 'Serve the dashboard (jh.py dashboard) to use this.';
     });
+    return;
+  }
+
+  if (button.dataset.evidence === 'missing') {
+    prepButtons.forEach(b => {
+      b.disabled = true;
+      b.title = 'Add truthful claims and proof to evidence.yaml first.';
+    });
+  }
+  if (button.dataset.setup === 'required') {
+    button.disabled = true;
+    note.textContent = 'Complete profile.yaml and run jh.py init first.';
     return;
   }
 

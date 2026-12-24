@@ -34,26 +34,17 @@ import build as shell  # noqa: E402
 
 OUT = Path(__file__).parent
 doc, job, li = shell.doc, shell.job, shell.li
-LANGS = shell.LANGS
-
-# Reusable role blocks defined in build.py. Rename or extend these to match
-# your own history; the variant builders compose them per application.
-ROLE_CURRENT = shell.ROLE_CURRENT
-ROLE_PREVIOUS = shell.ROLE_PREVIOUS
-ROLE_FOUNDER = shell.ROLE_FOUNDER
-ROLE_EARLY = shell.ROLE_EARLY
-LAB_FULL, LAB_SHORT = shell.LAB_FULL, shell.LAB_SHORT
 EUR = "&#8364;"
 
 
-def skills(product, execution):
+def skills(product, execution, languages=""):
     return (
         '<p class="subhead">Product</p>\n          <ul>'
         + "".join(f"<li>{x}</li>" for x in product)
         + '</ul>\n          <p class="subhead">Execution</p>\n          <ul>'
         + "".join(f"<li>{x}</li>" for x in execution)
         + "</ul>\n          "
-        + LANGS
+        + languages
     )
 
 

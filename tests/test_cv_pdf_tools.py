@@ -86,7 +86,7 @@ class CvPdfToolsTests(unittest.TestCase):
     def test_tailoring_preserves_layout_and_fails_closed(self):
         master = self.root / "master.html"
         master.write_text('<html><style>.x{color:red}</style><body><section data-cv-section="summary">old</section><section data-cv-section="skills">skills</section></body></html>')
-        evidence = self.root / "evidence.yaml"; evidence.write_text(yaml.safe_dump({"evidence": [{"id": "proof"}]}))
+        evidence = self.root / "evidence.yaml"; evidence.write_text(yaml.safe_dump({"evidence": [{"id": "proof", "claim": "Shipped a tested workflow.", "proof": "record"}]}))
         spec = self.root / "role.yaml"; spec.write_text(yaml.safe_dump({"replacements": {'[data-cv-section="summary"]': {"html": "new", "evidence_ids": ["proof"]}}, "required_markers": ["new"]}))
         output = self.root / "variant.html"; tailor.tailor(master, spec, evidence, output)
         rendered = output.read_text(); self.assertIn(".x{color:red}", rendered); self.assertIn("new", rendered); self.assertIn("skills", rendered)
@@ -97,6 +97,23 @@ class CvPdfToolsTests(unittest.TestCase):
         with self.assertRaises(SystemExit): tailor.tailor(master, unsupported, evidence, self.root / "y.html")
         ambiguous = self.root / "ambiguous.html"; ambiguous.write_text('<div data-cv-section="summary">a</div><div data-cv-section="summary">b</div>')
         with self.assertRaises(SystemExit): tailor.tailor(ambiguous, spec, evidence, self.root / "z.html")
+
+    def test_tailoring_rejects_empty_or_todo_evidence(self):
+        master = self.root / "master.html"
+        master.write_text('<section data-cv-section="summary">Original</section>')
+        spec = self.root / "role.yaml"
+        output = self.root / "variant.html"
+        for ids in ([], ["unfinished"]):
+            spec.write_text(yaml.safe_dump({"replacements": {
+                '[data-cv-section="summary"]': {"html": "Invented result",
+                                                 "evidence_ids": ids}}}))
+            evidence = self.root / "evidence.yaml"
+            evidence.write_text(yaml.safe_dump({"evidence": [{
+                "id": "unfinished", "claim": "TODO: fill from your record",
+                "proof": "TODO: real source"}]}))
+            with self.assertRaises(SystemExit):
+                tailor.tailor(master, spec, evidence, output)
+            self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":

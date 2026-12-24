@@ -46,7 +46,8 @@ def cmd_init(args) -> int:
     profile = core.load_profile()
     evidence = core.load_evidence()
     con = db.init()
-    todo = [x for x in evidence["evidence"] if str(x.get("claim", "")).startswith("TODO")]
+    import brief
+    todo = [x for x in evidence["evidence"] if brief.is_todo(x)]
     print(f"db:        {db.DB_PATH}")
     print(f"profile:   {core.PROFILE_PATH.name}  "
           f"({len(profile['search']['queries'])} queries, "
@@ -59,6 +60,14 @@ def cmd_init(args) -> int:
     tables = [r[0] for r in con.execute(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
     print(f"tables:    {', '.join(tables)}")
+    issues = core.profile_setup_issues(profile)
+    if issues:
+        print("\nComplete profile.yaml before the first scan:")
+        for issue in issues:
+            print(f"  - {issue}")
+    if not core.usable_evidence(evidence):
+        print("evidence:  no usable candidate claims yet; scanning is allowed once "
+              "profile.yaml is ready, but personalized documents are blocked")
     import indeed_routing
     problems = indeed_routing.validate(profile)
     if problems:
@@ -76,7 +85,7 @@ def cmd_init(args) -> int:
         print("\nTODO evidence entries (fill these, they are asked for by name):")
         for t in todo:
             print(f"  - {t['id']}: {t['claim'][:90]}")
-    return 0
+    return 1 if issues else 0
 
 
 def cmd_scan(args) -> int:
@@ -85,9 +94,13 @@ def cmd_scan(args) -> int:
 
 
     profile = core.load_profile()
+    core.require_profile_ready(profile)
     lookback = 168 if args.weekly else args.hours
     sites = ["indeed", "linkedin"] if args.weekly else (
         args.sites.split(",") if args.sites else profile["cadence"]["jobspy_sites"])
+    if args.sources == "jobspy" and not sites:
+        print("No JobSpy sites configured. Set cadence.jobspy_sites or use --sources boards.")
+        return 2
     print(f"scan: lookback {lookback}h, jobspy sites {sites}, sources {args.sources}",
           file=sys.stderr)
     res = scan.run(lookback=lookback, sites=sites, results=args.results,
@@ -97,14 +110,16 @@ def cmd_scan(args) -> int:
     print(f"csv:  {res['csv']}")
     _digest(res["rows"])
     if res["errors"]:
-        print("\nerrors:")
+        print("\npartial scan: some sources reported errors" if res["raw"] else
+              "\nscan incomplete: no rows and one or more source errors")
+        print("errors:")
         for e in res["errors"]:
             print(f"  {e}")
     path = dashboard.render()
     print(f"\ndashboard: {path}")
     if res["new_ids"]:
         print(f"new ids:\n  " + "\n  ".join(res["new_ids"]))
-    return 0
+    return 2 if res["errors"] and not res["raw"] else 0
 
 
 def cmd_status(args) -> int:
@@ -182,6 +197,7 @@ def cmd_prep(args) -> int:
     con = db.init()
     profile = core.load_profile()
     evidence = core.load_evidence()
+    core.require_evidence_ready(evidence)
 
     for jid in args.job_id:
         try:
@@ -236,12 +252,10 @@ def cmd_dashboard(args) -> int:
 def cmd_config(args) -> int:
     import indeed_routing
     profile = core.load_profile()
-    print(json.dumps(profile, indent=2, ensure_ascii=False, default=str))
-    print("\nIndeed routing (query -> Indeed country):")
-    for line in indeed_routing.describe(profile):
-        print(line)
-    for line in indeed_routing.validate(profile):
-        print(f"  PROBLEM: {line}")
+    config = {**profile,
+              "indeed_routing": indeed_routing.describe(profile),
+              "indeed_country_problems": indeed_routing.validate(profile)}
+    print(json.dumps(config, indent=2, ensure_ascii=False, default=str))
     return 0
 
 

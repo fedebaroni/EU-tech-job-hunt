@@ -20,7 +20,11 @@ prefill/answers.py
 prefill/targets.yaml
 prefill/prefill_report.json
 .prefill-browser/
-# Per-application CV and cover-letter renderings; Python builders/examples remain tracked.
+# Private per-application builders and portrait assets; keep the example builder public.
+cv-variants/build_*.py
+!cv-variants/build_example.py
+cv-variants/assets/
+# Per-application CV and cover-letter renderings; public examples remain tracked.
 cv-variants/*.html
 cv-variants/*.pdf
 cv-variants/*.md

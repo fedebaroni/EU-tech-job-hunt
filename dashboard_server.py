@@ -78,7 +78,7 @@ def run_prep(job_id, force=False):
         PREP.set(job_id, state="done", step="", url="/" + path.relative_to(ROOT).as_posix(),
                  path=str(path), researched=researched, reason=reason, research_file=sidecar.name)
     except KeyError: PREP.set(job_id, state="error", step="", error="unknown job_id")
-    except Exception as exc:
+    except (Exception, SystemExit) as exc:
         traceback.print_exc(); PREP.set(job_id, state="error", step="", error=str(exc))
 
 

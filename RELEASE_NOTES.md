@@ -4,6 +4,24 @@ Local-only pipeline. Versions are dated, not semver-published.
 
 ---
 
+## Unreleased: copy-and-run onboarding
+
+- Private per-application Python builders and portraits are ignored by Git.
+  Editable CV and letter content lives in the copied builder, not tracked
+  renderers. Untouched TODOs and missing evidence IDs block document output.
+- The published profile is explicitly an NL/senior-PM preset. A fresh copy must
+  confirm name, home location, work authorization and target before scanning;
+  example evidence remains TODO and never appears as a real claim. Scanning can
+  proceed without evidence, while candidate documents wait for real proof.
+- Remote eligibility is separate from relevance: incompatible location is
+  excluded, unclear location stays visible without auto-shortlisting.
+- `jh.py config` returns valid JSON with Indeed routing; an error-only, zero-row
+  scan exits nonzero. The dashboard explains incomplete setup and evidence.
+- Supported Python 3.11/3.12 installation and optional test/browser setup are
+  documented. Dependency ranges and dev requirements are explicit.
+
+---
+
 ## 2026-12-23: Indeed routed per country
 
 ### Fixed

@@ -63,7 +63,7 @@ print("\nspending counts real requests")
 con = fresh()
 for i in range(4):
     budget.spend(con)
-st = budget.state(con, POL)
+st = budget.state(con, {**POL, "hours_window": [0, 24]})
 check("4 spent", st["day_used"], 4)
 check("2 left", st["day_left"], 2)
 check("still spendable", st["spendable"], True)

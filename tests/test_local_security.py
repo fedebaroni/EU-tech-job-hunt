@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
 import threading
 import time
 import tempfile
@@ -65,6 +68,47 @@ class LocalServerTests(unittest.TestCase):
         self.assertEqual(state["state"], "done"); self.assertFalse(state["researched"])
         self.assertIn("research.enabled is false", state["reason"]); self.assertTrue(state["url"].endswith(".html"))
         self.assertEqual(self.request(state["url"])[0], 200)
+
+    def test_missing_evidence_reports_prep_error(self):
+        with patch.object(core, "load_evidence", return_value={"evidence": []}):
+            dashboard_server.run_prep(self.job_id)
+        state = dashboard_server.PREP.snapshot(self.job_id)
+        self.assertEqual(state["state"], "error")
+        self.assertIn("evidence.yaml", state["error"])
+
+
+class GitPrivacyTests(unittest.TestCase):
+    def test_git_add_does_not_stage_private_files(self):
+        private_paths = (
+            "cv-variants/build_acme.py",
+            "cv-variants/assets/profile-photo.png",
+            "cv-variants/source/original.pdf",
+            "cv-variants/master_cv.html",
+            "profile.yaml",
+            "evidence.yaml",
+            "job_hunt.db",
+            "dashboard.html",
+            "output/scan.log",
+            "prefill/answers.py",
+        )
+        public_paths = ("cv-variants/build_example.py", "cv-variants/build.py", "core.py")
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            shutil.copyfile(Path(__file__).resolve().parents[1] / ".gitignore", repo / ".gitignore")
+            for path in (*private_paths, *public_paths):
+                target = repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("fixture")
+            env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True, env=env)
+            staged = set(subprocess.run(
+                ["git", "-C", str(repo), "ls-files", "--cached", "-z"],
+                check=True, capture_output=True, env=env,
+            ).stdout.decode().strip("\0").split("\0"))
+            self.assertFalse(staged.intersection(private_paths), f"Private files staged: {staged.intersection(private_paths)}")
+            for path in public_paths:
+                self.assertIn(path, staged)
 
 
 class SafetyUnitTests(unittest.TestCase):

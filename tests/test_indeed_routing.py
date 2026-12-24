@@ -20,7 +20,8 @@ def profile(queries, default=None):
     if default is not None:
         search["indeed_country"] = default
     return {"search": search, "rate_limits": {"indeed": {
-        "min_interval_hours": 0, "request_spacing_seconds": 0}}}
+        "min_interval_hours": 0, "request_spacing_seconds": 0},
+        "linkedin": {"hours_window": [0, 24], "spacing_seconds": [0, 0]}}}
 
 
 Q_NL = {"term": "senior pm", "location": "Netherlands", "remote": False}
@@ -108,6 +109,11 @@ class ScanWiringTests(unittest.TestCase):
     def test_linkedin_still_gets_region_queries(self):
         self._run("linkedin", [Q_EU])
         self.assertEqual([c["location"] for c in self.calls], ["Europe"])
+
+    def test_region_only_indeed_reports_no_runnable_query(self):
+        errors = self._run("indeed", [Q_EU])
+        self.assertEqual(self.calls, [])
+        self.assertTrue(any("region-only" in error for error in errors))
 
 
 if __name__ == "__main__":

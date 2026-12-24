@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""A4 CV shell: rendering machinery plus EXAMPLE content.
-
-Two things live in this file:
-
-  1. The renderer. `CSS`, `li`, `page`, `job` and `doc` produce a two-page A4 CV
-     and are generic. Leave them alone unless you want a different layout.
-
-  2. Your content. `ABOUT`, `SKILLS_*`, `LANGS`, `PAGE2_SIDEBAR` and the
-     `ROLE_*` blocks below are PLACEHOLDERS. Replace them with your own history.
+"""Generic A4 CV renderer. Put all candidate material in a private builder.
 
 Identity (name, location, contact) is NOT hardcoded here: it comes from
 profile.yaml via core, so the repository carries no personal data.
@@ -100,29 +92,6 @@ def contact_block(profile: dict | None = None) -> str:
             + "\n            ".join(rows) + "\n          </ul>")
 
 
-# ----------------------------------------------------------------- EXAMPLE content
-# Replace everything from here down with your own material.
-
-ABOUT = ("One short paragraph in your own voice: the kind of product work you do, the "
-         "domains you know, and the outcome you are proud of. Keep it concrete.")
-
-LANGS = """<p class="subhead">Languages</p>
-          <ul><li>English (C2)</li><li>Another language (B1)</li></ul>"""
-
-PAGE2_SIDEBAR = """<section>
-          <h2>Education</h2>
-          <p class="entry"><strong>Your degree or specialisation</strong><br/>Institution &#183; Year</p>
-        </section>
-        <section>
-          <h2>Licenses &amp; Certifications</h2>
-          <p class="entry"><strong>A certification</strong>, Issuer &#183; Year</p>
-        </section>
-        <section>
-          <h2>Honors &amp; awards</h2>
-          <p class="entry">An award or a talk you gave &#183; Year</p>
-        </section>"""
-
-
 def li(items):
     return "\n".join(f"            <li>{x}</li>" for x in items)
 
@@ -148,7 +117,7 @@ def job(title, bullets):
 
 
 def doc(title, role_line, about, skills, p1_main, p2_main,
-        profile: dict | None = None):
+        profile: dict | None = None, page2_sidebar: str = ""):
     profile = profile or core.load_profile()
     c = core.candidate(profile)
     name = c["name"]
@@ -177,53 +146,12 @@ def doc(title, role_line, about, skills, p1_main, p2_main,
 <body>
   <main class="cv" aria-label="{name} CV">
 {page(sidebar1, p1_main)}
-{page(PAGE2_SIDEBAR, p2_main, "page-2")}
+{page(page2_sidebar, p2_main, "page-2")}
   </main>
 </body>
 </html>
 """
 
 
-# ------------------------------------------------------------- EXAMPLE roles
-# One block per position. Keep bullets outcome-first: what you decided, what
-# changed, and the number you can defend.
-
-ROLE_CURRENT = job(
-    "Senior Product Manager | Current Company | 2024 to present | City (B2B SaaS)",
-    ["Owned a product area end to end, from discovery through delivery and adoption.",
-     "Moved a headline metric from X to Y by naming the bottleneck and shipping against it.",
-     "Replace these bullets with your own, and keep every number evidenced."],
-)
-
-ROLE_PREVIOUS = job(
-    "Product Manager, a named domain | Previous Company | 2022 to 2024 | City (B2B SaaS)",
-    ["Owned the full product lifecycle for one domain of a platform used by enterprise customers.",
-     "Ran discovery with real users, then cut scope to the slice that carried the outcome.",
-     "Worked with engineering and commercial teams to resolve conflicting priorities."],
-)
-
-ROLE_FOUNDER = job(
-    "Co-founder and Product Lead | A Venture | 2020 to 2022 | City (two-sided marketplace)",
-    ["Took a marketplace from zero to its first cohort of users on both sides.",
-     "Chose what not to build, and killed a feature after the evidence came back flat."],
-)
-
-ROLE_EARLY = job(
-    "An earlier commercial or product role | Company | 2018 to 2020 | City",
-    ["The transferable outcome from this role, stated plainly.",
-     "A second bullet only if it earns its place on the page."],
-)
-
-LAB_FULL = job(
-    "Personal product lab | self-directed | ongoing",
-    ["Design, build and ship small production products solo, including the infrastructure.",
-     "Presented as a product lab, never as employment.",
-     "Useful here because it evidences hands-on technical judgment."],
-)
-
-LAB_SHORT = job(
-    "Personal product lab | self-directed | ongoing",
-    ["Ships small production products solo, infrastructure included."],
-)
-
+# Retained for callers that build a registry of rendered variants.
 VARIANTS: dict[str, str] = {}

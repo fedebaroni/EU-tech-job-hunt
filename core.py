@@ -41,6 +41,67 @@ def load_evidence(path: Path | None = None) -> dict:
     return yaml.safe_load(p.read_text(encoding="utf-8"))
 
 
+def profile_setup_issues(profile: dict) -> list[str]:
+    """Required user choices before a copied template may contact job boards."""
+    candidate = profile.get("candidate") or {}
+    search = profile.get("search") or {}
+    issues = []
+    if str(candidate.get("name") or "").strip().lower() in {"", "your name"}:
+        issues.append("Set candidate.name in profile.yaml")
+    if str(candidate.get("based_in") or "").strip().lower() in {"", "your country"}:
+        issues.append("Set candidate.based_in in profile.yaml")
+    if not str(candidate.get("work_authorisation") or "").strip():
+        issues.append("Set candidate.work_authorisation in profile.yaml")
+    if search.get("target_confirmed") is False:
+        issues.append("Review search queries and geography, then set search.target_confirmed: true")
+    if not search.get("queries") or not search.get("titles_include"):
+        issues.append("Set search.queries and search.titles_include in profile.yaml")
+    return issues
+
+
+def require_profile_ready(profile: dict) -> None:
+    issues = profile_setup_issues(profile)
+    if issues:
+        raise SystemExit("Complete profile.yaml before scanning:\n  - " + "\n  - ".join(issues))
+
+
+def usable_evidence(evidence: dict) -> list[dict]:
+    """Candidate claims with an explicit id, statement and proof, not TODOs."""
+    return [item for item in evidence.get("evidence", [])
+            if isinstance(item, dict) and str(item.get("id") or "").strip()
+            and str(item.get("claim") or "").strip()
+            and str(item.get("proof") or "").strip()
+            and not any(str(item.get(key) or "").strip().upper().startswith("TODO")
+                        for key in ("claim", "proof"))]
+
+
+def document_profile_issues(profile: dict) -> list[str]:
+    """Personal fields required before a CV, brief or interview pack."""
+    candidate_data = candidate(profile)
+    issues = []
+    if candidate_data["name"].lower() in {"", "your name"}:
+        issues.append("Set candidate.name in profile.yaml")
+    if candidate_data["email"].lower() in {"", "you@example.com"}:
+        issues.append("Set candidate.email in profile.yaml")
+    if not candidate_data["summary"] or candidate_data["summary"].upper().startswith("TODO"):
+        issues.append("Set candidate.summary in profile.yaml")
+    return issues
+
+
+def require_documents_ready(profile: dict, evidence: dict) -> None:
+    issues = document_profile_issues(profile)
+    if issues:
+        raise SystemExit("Complete candidate details before documents:\n  - " +
+                         "\n  - ".join(issues))
+    require_evidence_ready(evidence)
+
+
+def require_evidence_ready(evidence: dict) -> None:
+    if not usable_evidence(evidence):
+        raise SystemExit("Fill at least one truthful claim and proof in evidence.yaml "
+                         "before preparing candidate-specific documents.")
+
+
 # --- candidate identity -----------------------------------------------------
 # Document file names, letter headers and the interview prep pack all need the
 # candidate's name and contact details. They live in profile.yaml so that no
@@ -147,11 +208,70 @@ def score(row: dict, rx: dict[str, re.Pattern]) -> tuple[int, list[str]]:
     return min(pts, 10), why
 
 
-def passes_filters(row: dict, rx: dict[str, re.Pattern]) -> bool:
+EU_COUNTRIES = frozenset({
+    "austria", "belgium", "bulgaria", "croatia", "cyprus", "czech republic",
+    "denmark", "estonia", "finland", "france", "germany", "greece",
+    "hungary", "ireland", "italy", "latvia", "lithuania", "luxembourg",
+    "malta", "netherlands", "poland", "portugal", "romania", "slovakia",
+    "slovenia", "spain", "sweden",
+})
+NON_EU_COUNTRIES = frozenset({
+    "japan", "united states", "usa", "u.s.", "us", "united kingdom", "uk",
+    "canada", "india", "brazil", "australia", "singapore", "china",
+    "argentina", "south africa", "philippines", "mexico", "norway",
+    "switzerland", "saudi arabia", "turkey", "korea", "israel",
+})
+
+
+def _names_in(text: str, names: frozenset[str]) -> set[str]:
+    return {name for name in names if re.search(r"\b" + re.escape(name) + r"\b", text, re.I)}
+
+
+def location_decision(row: dict, profile: dict) -> str:
+    """Conservative eligibility: eligible, incompatible or unknown.
+
+    A remote flag is not permission to work from every country. Free-text
+    geography cannot prove legal eligibility, so ambiguous jobs stay visible
+    without automatic shortlisting.
+    """
+    loc = _txt(row, "location").lower()
+    home = str(profile.get("candidate", {}).get("based_in") or "").lower().strip()
+    home_country = ("netherlands" if re.search(
+        r"\b(?:netherlands|nederland|amsterdam|utrecht|rotterdam|den haag|the hague|eindhoven)\b",
+        home) else home)
+    remote = bool(row.get("is_remote")) or bool(re.search(r"\bremote\b", loc))
+    home_named = bool(home_country and _names_in(loc, frozenset({home_country})))
+    nl_named = home_country == "netherlands" and bool(re.search(
+        r"\b(?:netherlands|nederland|nl|amsterdam|utrecht|rotterdam|den haag|the hague|eindhoven)\b",
+        loc))
+    if not remote:
+        return "eligible" if home_named or nl_named else "unknown"
+    countries = _names_in(loc, EU_COUNTRIES | NON_EU_COUNTRIES)
+    restricted = bool(re.search(r"\b(?:only|within|based in|residents of|must live in)\b", loc))
+    # A narrower residency rule wins over broad "Europe" or "worldwide" text.
+    if restricted and countries:
+        return "eligible" if home_named or nl_named else "incompatible"
+    if re.search(r"\b(?:worldwide|global|anywhere)\b", loc):
+        return "eligible"
+    if re.search(r"\b(?:europe|eu|emea|eea|european union)\b", loc):
+        return "eligible" if home_country in EU_COUNTRIES else "unknown"
+    if restricted:
+        return "unknown"
+    if home_named or nl_named:
+        return "eligible"
+    if countries & NON_EU_COUNTRIES and not countries & EU_COUNTRIES:
+        return "incompatible"
+    return "unknown"
+
+
+def passes_filters(row: dict, rx: dict[str, re.Pattern],
+                   profile: dict | None = None) -> bool:
     title, loc = _txt(row, "title"), _txt(row, "location")
     if not title or not rx["title_ok"].search(title) or rx["title_bad"].search(title):
         return False
     if rx["geo_bad"].search(loc):
+        return False
+    if profile is not None and location_decision(row, profile) == "incompatible":
         return False
     return bool(rx["geo_ok"].search(loc) or row.get("is_remote"))
 

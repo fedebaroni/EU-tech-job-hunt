@@ -26,7 +26,7 @@ EU-remote; change the target in `profile.yaml`.
 
 ## Prerequisites
 
-Repo root (folder with `jh.py`), `.venv` set up per `README.md`, Python 3.10+.
+Repo root (folder with `jh.py`), `.venv` set up per `README.md`, Python 3.11/3.12.
 
 ## Quick Reference
 

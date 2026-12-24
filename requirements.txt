@@ -1,5 +1,5 @@
-PyYAML
-requests
-python-jobspy
-playwright
-PyMuPDF
+PyYAML>=6,<7
+requests>=2.32,<3
+python-jobspy>=1.4,<2
+playwright>=1.58,<2
+PyMuPDF>=1.27,<2

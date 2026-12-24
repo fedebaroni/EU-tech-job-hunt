@@ -10,6 +10,16 @@ import dashboard_server
 
 
 class ChromiumDashboardSmoke(LocalServerTests):
+    def setUp(self):
+        from tests import test_local_security as fixture
+        configured = fixture.profile()
+        configured["candidate"].update(name="Ada Example", based_in="Netherlands",
+                                       work_authorisation="Allowed to work in Netherlands")
+        configured["search"].update(target_confirmed=True, queries=[
+            {"term": "product manager", "location": "Netherlands", "remote": False}])
+        with patch.object(fixture, "profile", return_value=configured):
+            super().setUp()
+
     def test_buttons_work_over_http_with_isolated_fixture(self):
         def fake_scan():
             with dashboard_server.STATE.lock:

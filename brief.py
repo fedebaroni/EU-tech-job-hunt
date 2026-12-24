@@ -37,7 +37,8 @@ def slug(text: str) -> str:
 
 
 def is_todo(entry: dict) -> bool:
-    return str(entry.get("claim", "")).startswith("TODO")
+    return any(str(entry.get(field) or "").strip().upper().startswith("TODO")
+               for field in ("claim", "proof"))
 
 
 def match_evidence(job: dict, evidence: dict) -> tuple[list[dict], list[dict]]:
@@ -49,7 +50,7 @@ def match_evidence(job: dict, evidence: dict) -> tuple[list[dict], list[dict]]:
     blob = f"{job['title']} {job.get('description') or ''}".lower()
     strength_rank = {"strong": 2, "medium": 1, "weak": 0}
     scored = []
-    for e in evidence["evidence"]:
+    for e in core.usable_evidence(evidence):
         hits = [t for t in e.get("tags", [])
                 if re.search(rf"\b{re.escape(t.lower())}\b", blob)]
         scored.append((len(hits), strength_rank.get(e.get("strength"), 0), hits, e))
@@ -116,6 +117,7 @@ def suggest_variant(job: dict) -> str:
 
 def build(job_id: str, open_status: bool = True) -> Path:
     profile, evidence = core.load_profile(), core.load_evidence()
+    core.require_documents_ready(profile, evidence)
     con = db.init()
     job = con.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if not job:

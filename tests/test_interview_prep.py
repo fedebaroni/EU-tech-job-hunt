@@ -40,11 +40,11 @@ class InterviewPrepTests(unittest.TestCase):
         self.con.commit()
         self.evidence = {"evidence": [
             {"id": "generic-b2b", "claim": "Led product work for a B2B marketplace with measurable outcomes.",
-             "tags": ["b2b", "marketplace", "pricing"], "strength": "strong"},
+             "proof": "Dated product record", "tags": ["b2b", "marketplace", "pricing"], "strength": "strong"},
             {"id": "todo-years", "claim": "TODO: total years in product management.",
              "tags": ["b2b"], "strength": "weak"},
         ], "gaps": []}
-        self.profile = {"candidate": {"name": "Template User", "based_in": "", "work_authorisation": "", "summary": ""}}
+        self.profile = {"candidate": {"name": "Template User", "based_in": "", "work_authorisation": "", "email": "template@example.test", "summary": "Evidence-led product work."}}
 
     def tearDown(self):
         self.con.close()

@@ -30,10 +30,12 @@ never submits applications.
 
 1. Locate the repo root: the folder containing `jh.py`. If the current directory
    is not it, ask the user for the path. Every command below runs from there.
-2. Python 3.10+ (JobSpy requirement). Set up once:
+2. Python 3.11/3.12 (the current dependency set requires 3.11+). Set up once:
 
-       python3 -m venv .venv
+       python3.11 -m venv .venv
        .venv/bin/python -m pip install -r requirements.txt
+
+   If `python3` is 3.9/3.10, use an explicit newer binary or `uv venv --python 3.12 .venv` plus `uv pip install --python .venv/bin/python -r requirements.txt`.
 
 3. Private config exists. If `profile.yaml` or `evidence.yaml` is missing, copy
    the examples and stop to let the user fill them in. Do not invent their
@@ -42,7 +44,11 @@ never submits applications.
        cp profile.example.yaml profile.yaml
        cp evidence.example.yaml evidence.yaml
 
-4. `.venv/bin/python jh.py init` exits 0. It reports config problems and the
+   To scan, the user must set candidate name, home country, work authorization,
+   review queries/geography and set `search.target_confirmed: true`. Evidence
+   can remain TODO during discovery, but do not create briefs, prep packs, CVs or
+   letters until at least one real claim and proof are present.
+4. `.venv/bin/python jh.py init` exits 0. It reports setup problems and the
    `TODO` evidence entries the user still has to fill.
 
 ## Quick Reference
@@ -73,10 +79,13 @@ rejected, dropped. Roles at or above `scoring.shortlist_score` auto-shortlist.
 1. Run `jh.py init`. Done when it exits 0. If it lists `TODO` evidence entries,
    mention them once at the end of the report.
 2. Run `jh.py scan` (or `--weekly` once a week). Done when it prints a per-source
-   summary. Read the source lines: a source with zero rows while the others are
-   healthy is a suspected soft block, not an empty market. Say so.
-3. Run `jh.py status`. Report the new and shortlisted roles as a short list:
-   company, title, location, score, URL.
+   summary. An all-source failure exits nonzero. A partial scan keeps its data
+   with a warning. A source with zero rows while others are healthy may be a
+   soft block, not an empty market.
+3. Run `jh.py status`. Report new and shortlisted roles with company, title,
+   location, score and URL. A remote role with `eligibility unverified` remains
+   new, never auto-shortlisted; ask the user to confirm work location on the
+   employer posting before treating it as a fit.
 4. Offer next steps for shortlisted roles only: verify they are still open
    (`job-posting-liveness-verification`), brief them, or tailor a CV.
 5. Offer `jh.py dashboard --open` for the visual board. It is a long-running
@@ -156,11 +165,12 @@ file.
 
 ## Verification
 
-- `jh.py init` exits 0 and `jh.py status` prints the digest.
-- Tests pass: `.venv/bin/python -m pytest tests -q` plus
-  `.venv/bin/python test_budget.py`, `test_ratelimit.py`, `test_scan_budget.py`.
-  `test_budget.py` uses the real 08:00-22:00 window, so one assertion fails at
-  night; that is expected. The browser smoke test needs
-  `.venv/bin/python -m playwright install chromium` once.
+- `jh.py init` exits 0 only after identity and target search are confirmed;
+  TODO evidence can remain for discovery. `jh.py status` prints the digest.
+- Tests: install `requirements-dev.txt`, install Playwright Chromium with
+  `.venv/bin/python -m playwright install chromium`, then run
+  `.venv/bin/python -m pytest tests -q` plus `.venv/bin/python test_budget.py`,
+  `test_ratelimit.py`, `test_scan_budget.py`. The budget test uses a fixed
+  all-day window for its ledger assertion so it works at night.
 - `git status` shows no private file (`profile.yaml`, `evidence.yaml`,
   `job_hunt.db`, `applications/`, rendered CVs) staged. They are gitignored.
